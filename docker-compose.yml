@@ -1,0 +1,51 @@
+services:
+  eureka-server:
+    build:
+      context: ./eureka-server
+    ports:
+      - "8761:8761"
+
+  job-service:
+    build:
+      context: ./job-service
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka/
+    depends_on:
+      - eureka-server
+    ports:
+      - "8081:8081"
+
+  candidat-service:
+    build:
+      context: ./candidat-service
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka/
+    depends_on:
+      - eureka-server
+    ports:
+      - "8082:8082"
+
+  candidature-service:
+    build:
+      context: ./candidature-service
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka/
+    depends_on:
+      - eureka-server
+      - job-service
+      - candidat-service
+    ports:
+      - "8086:8086"
+
+  gateway:
+    build:
+      context: ./gateway
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka/
+    depends_on:
+      - eureka-server
+      - job-service
+      - candidat-service
+      - candidature-service
+    ports:
+      - "8085:8085"
