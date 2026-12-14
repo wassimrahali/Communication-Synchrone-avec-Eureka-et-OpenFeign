@@ -5,13 +5,22 @@ services:
     ports:
       - "8761:8761"
 
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
   job-service:
     build:
       context: ./job-service
     environment:
       EUREKA_URL: http://eureka-server:8761/eureka/
+      RABBITMQ_HOST: rabbitmq
     depends_on:
       - eureka-server
+      - rabbitmq
+      - candidat-service
     ports:
       - "8081:8081"
 
@@ -20,8 +29,10 @@ services:
       context: ./candidat-service
     environment:
       EUREKA_URL: http://eureka-server:8761/eureka/
+      RABBITMQ_HOST: rabbitmq
     depends_on:
       - eureka-server
+      - rabbitmq
     ports:
       - "8082:8082"
 

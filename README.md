@@ -66,6 +66,27 @@ Test : http://localhost:8085/candidat/1 et http://localhost:8085/jobs/1
 - API specs : http://localhost:8082/v3/api-docs et http://localhost:8081/v3/api-docs
 - Postman : importer `Atelier_API_Gateway.postman_collection.json`, lancer les requêtes, puis ré-exporter si besoin.
 
+## Atelier RabbitMQ — Communication asynchrone Job → Candidat
+Quand une offre est créée (`POST /jobs`), **job-service** publie le message
+`Nouvelle offre disponible : <titre>` dans la queue `jobQueue` ; **candidat-service**
+(`JobConsumer`, `@RabbitListener`) le consomme et l'affiche dans sa console.
+
+- `candidat-service` : `config/RabbitMQConfig` (déclare la queue durable) et `consumer/JobConsumer`.
+- `job-service` : `producer/JobProducer` (`RabbitTemplate`) appelé par `JobController.create()`.
+- Dépendance `spring-boot-starter-amqp` dans les deux `pom.xml`, connexion dans `application.properties`
+  (`RABBITMQ_HOST`, `localhost` par défaut ; `rabbitmq` sous Docker Compose).
+
+Ordre de démarrage : RabbitMQ (`localhost:5672`, interface `http://localhost:15672`, `guest`/`guest`),
+Eureka, **Candidat** (déclare `jobQueue`), puis Job. Avec Docker : `docker compose up --build`.
+
+Test :
+```bash
+curl -X POST http://localhost:8081/jobs -H "Content-Type: application/json" \
+     -d '{"titre":"Développeur Java","entreprise":"Carthys Tech"}'
+```
+Console Job : `Notification envoyée à RabbitMQ : ...` ; console Candidat : `NOUVELLE NOTIFICATION`.
+Test de la file : arrêter Candidat, créer une offre (1 message *Ready* dans `jobQueue`), redémarrer Candidat.
+
 Note technique : la Gateway est réactive (WebFlux) → `springdoc-openapi-starter-webflux-ui`.
 Le filtre `RewritePath=/candidat/v3/api-docs,/v3/api-docs` est nécessaire pour que le portail trouve les docs OpenAPI des microservices.
 # Architecture-distribue-RENDU-2
